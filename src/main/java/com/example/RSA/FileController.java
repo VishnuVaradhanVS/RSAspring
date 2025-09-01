@@ -32,7 +32,7 @@ public class FileController {
     public ResponseEntity<String> decryptFile(@RequestParam("file") MultipartFile file) {
         try {
             Files.createDirectories(Paths.get(UPLOAD_DIR));
-            String decryptedPath = UPLOAD_DIR + "decrypted_" + file.getOriginalFilename().replace(".enc","");
+            String decryptedPath = UPLOAD_DIR + file.getOriginalFilename().replace(".enc","");
 
             byte[] decrypted = RSAUtil.decrypt(file.getBytes());
             Files.write(Paths.get(decryptedPath), decrypted);
