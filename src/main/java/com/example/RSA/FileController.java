@@ -1,6 +1,5 @@
 package com.example.RSA;
 
-import com.example.RSA.HybridFileEncryptor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -12,43 +11,35 @@ import java.nio.file.*;
 public class FileController {
     private static final String UPLOAD_DIR = "uploads/";
 
+    // Upload & encrypt
     @PostMapping("/encrypt")
-    public ResponseEntity<String> encrypt(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<String> encryptFile(@RequestParam("file") MultipartFile file) {
         try {
             Files.createDirectories(Paths.get(UPLOAD_DIR));
-
-            String inputPath = UPLOAD_DIR + file.getOriginalFilename();
             String encryptedPath = UPLOAD_DIR + file.getOriginalFilename() + ".enc";
-            String keyPath = UPLOAD_DIR + file.getOriginalFilename() + ".key";
 
-            Files.write(Paths.get(inputPath), file.getBytes());
+            byte[] encrypted = RSAUtil.encrypt(file.getBytes());
+            Files.write(Paths.get(encryptedPath), encrypted);
 
-            HybridFileEncryptor.encryptFile(inputPath, encryptedPath, keyPath);
-
-            return ResponseEntity.ok("Encrypted file: " + encryptedPath + "\nKey file: " + keyPath);
+            return ResponseEntity.ok("File encrypted: " + encryptedPath);
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body("Error: " + e.getMessage());
+            return ResponseEntity.status(500).body("Encryption failed: " + e.getMessage());
         }
     }
 
+    // Decrypt & save
     @PostMapping("/decrypt")
-    public ResponseEntity<String> decrypt(@RequestParam("encryptedFile") MultipartFile encFile,
-                                          @RequestParam("keyFile") MultipartFile keyFile) {
+    public ResponseEntity<String> decryptFile(@RequestParam("file") MultipartFile file) {
         try {
             Files.createDirectories(Paths.get(UPLOAD_DIR));
+            String decryptedPath = UPLOAD_DIR + "decrypted_" + file.getOriginalFilename();
 
-            String encryptedPath = UPLOAD_DIR + encFile.getOriginalFilename();
-            String keyPath = UPLOAD_DIR + keyFile.getOriginalFilename();
-            String outputPath = UPLOAD_DIR + "decrypted_" + encFile.getOriginalFilename().replace(".enc", "");
+            byte[] decrypted = RSAUtil.decrypt(file.getBytes());
+            Files.write(Paths.get(decryptedPath), decrypted);
 
-            Files.write(Paths.get(encryptedPath), encFile.getBytes());
-            Files.write(Paths.get(keyPath), keyFile.getBytes());
-
-            HybridFileEncryptor.decryptFile(encryptedPath, keyPath, outputPath);
-
-            return ResponseEntity.ok("Decrypted file: " + outputPath);
+            return ResponseEntity.ok("File decrypted: " + decryptedPath);
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body("Error: " + e.getMessage());
+            return ResponseEntity.status(500).body("Decryption failed: " + e.getMessage());
         }
     }
 }
